@@ -1,7 +1,5 @@
 .vid-player {
-    position: fixed;
-    inset: 0;
-    width: 100vw;
+    width: 100%;
     height: 100vh;
     height: 100dvh;
     overflow: hidden;
@@ -10,8 +8,6 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    cursor: pointer;
-    z-index: 1000;
     padding: 0;
 }
 
@@ -134,31 +130,6 @@
     border-color: rgba(255, 255, 255, 0.6);
 }
 
-.btn-watch {
-    margin: 0 1rem 0rem 0rem;
-    padding: 0.7rem 1.6rem;
-    font-size: 0.8rem;
-    font-weight: 600;
-    border-radius: 4px;
-    cursor: pointer;
-    background-color: transparent;
-    color: rgba(255, 255, 255, 0.92);
-    border: 1px solid rgba(255, 255, 255, 0.65);
-}
-
-.btn-watch:hover {
-    background-color: rgba(255, 255, 255, 0.12);
-    border-color: rgba(255, 255, 255, 0.85);
-}
-
-.btn-watch.btn-watch--subtle {
-    margin: 0;
-    position: absolute;
-    right: 0;
-    top: 0;
-    z-index: 3;
-}
-
 @media (max-width: 640px) {
     .vid-player {
         align-items: center;
@@ -192,10 +163,5 @@
 
     .vid-player__select {
         max-width: 8rem;
-    }
-
-    .btn-watch {
-        width: 100%;
-        margin: 0;
     }
 }

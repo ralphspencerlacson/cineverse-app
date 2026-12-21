@@ -10,6 +10,7 @@
 }
 
 .nav::before {
+    pointer-events: none;
     content: "";
     position: absolute;
     top: 0;
@@ -72,6 +73,7 @@
 }
 
 .nav__inner {
+    position: relative;
     display: grid;
     grid-template-columns: minmax(8rem, 1fr) auto minmax(8rem, 1fr);
     align-items: center;
@@ -1376,6 +1378,24 @@
     .nav .links,
     .nav-auth {
         display: none;
+    }
+
+    .nav:not(.projection-active) .nav-actions {
+        visibility: visible;
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+
+    .nav:not(.projection-active) .nav-search-toggle {
+        pointer-events: auto;
+        opacity: 1;
+        transform: none;
+        animation: none;
+    }
+
+    .nav.collapsed .nav-menu-toggle {
+        visibility: hidden;
     }
 
     .nav-menu-toggle {

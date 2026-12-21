@@ -1,8 +1,7 @@
-import { useCallback, useMemo, useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { useMemo, useState, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { FaHeart, FaPlay, FaRegHeart } from "react-icons/fa6";
 import YoutubeTrailer from "../../components/youtubeTrailer/YoutubeTrailer";
-import VidPlayer from "../../components/vidPlayer/VidPlayer";
 import Producers from "../producers/Producers";
 import { useFetchApi } from "../../hooks/useFetchApi";
 import {
@@ -22,7 +21,6 @@ import {
   isInWatchlist,
   removeFromWatchlist,
   syncWatchlistItemMetadata,
-  updateWatchlistItem,
 } from "../../service/watchlist/watchlistStorage";
 import { useAuth } from "../../context/AuthContext";
 
@@ -36,14 +34,13 @@ const ShowDetails = ({
   showProducers = false,
   titleTriggersPlayer = false,
   showWatchButton = true,
-  autoPlay = false,
   showData = null,
   variant = "detail",
 }) => {
   const { isLoggedIn } = useAuth();
   const [contentRating, setContentRating] = useState(null);
   const [network, setNetwork] = useState(null);
-  const [isPlayerOpen, setIsPlayerOpen] = useState(false);
+  const navigate = useNavigate();
   const [isSavedToWatchlist, setIsSavedToWatchlist] = useState(false);
 
   const { isLoading: isShowLoading, apiData: fetchedShow } = useFetchApi(
@@ -130,32 +127,10 @@ const ShowDetails = ({
     });
   };
 
-  const handleMovieComplete = useCallback(() => {
-    if (!watchlistID || !isInWatchlist(watchlistID)) {
-      return;
-    }
-
-    updateWatchlistItem(watchlistID, { progressStatus: "Completed" });
-  }, [watchlistID]);
-
-  const handleMovieStart = useCallback(() => {
-    if (!watchlistID || showType !== "movie") {
-      return;
-    }
-
-    const currentWatchlistItem = getWatchlist().find(
-      (item) => item.id === watchlistID || item.tmdbID === Number(show?.id)
-    );
-
-    if (
-      !currentWatchlistItem ||
-      currentWatchlistItem.progressStatus === "Ongoing"
-    ) {
-      return;
-    }
-
-    updateWatchlistItem(watchlistID, { progressStatus: "Ongoing" });
-  }, [show?.id, showType, watchlistID]);
+  const playMovie = () => navigate(
+    `/movie/${show.id}-${encodeURIComponent(convertToSlug(showTitle))}/watch`,
+    { state: { fromApp: true } }
+  );
 
   const handleToggleWatchlist = () => {
     if (!show || !watchlistID) {
@@ -199,22 +174,6 @@ const ShowDetails = ({
     });
     setIsSavedToWatchlist(true);
   };
-
-  useEffect(() => {
-    setIsPlayerOpen(false);
-  }, [tmdbID]);
-
-  useEffect(() => {
-    if (isLoggedIn && autoPlay && showType === "movie" && show?.id) {
-      setIsPlayerOpen(true);
-    }
-  }, [autoPlay, isLoggedIn, show?.id, showType]);
-
-  useEffect(() => {
-    if (isPlayerOpen) {
-      handleMovieStart();
-    }
-  }, [handleMovieStart, isPlayerOpen]);
 
   useEffect(() => {
     setIsSavedToWatchlist(watchlistID ? isInWatchlist(watchlistID) : false);
@@ -296,11 +255,7 @@ const ShowDetails = ({
               <button
                 type="button"
                 className="show-details__title-button"
-                onClick={() => {
-                  if (isLoggedIn) {
-                    setIsPlayerOpen(true);
-                  }
-                }}
+                onClick={playMovie}
                 aria-label={`Play ${showTitle}`}
               >
                 <h1>{showTitle}</h1>
@@ -349,11 +304,7 @@ const ShowDetails = ({
             <button
               type="button"
               className="show-details__movie-watch-panel"
-              onClick={() => {
-                if (isLoggedIn) {
-                  setIsPlayerOpen(true);
-                }
-              }}
+              onClick={playMovie}
               style={backdropUrl ? { backgroundImage: `url(${backdropUrl})` } : undefined}
               aria-label={`Watch ${showTitle}`}
             >
@@ -415,30 +366,10 @@ const ShowDetails = ({
           </button>
           )}
 
-          {/* Trailer */}
-          {show && (
-            <>
-              {showType === "movie" && (
-                <VidPlayer
-                  type="movie"
-                  tmdbID={show?.id}
-                  imdbID={showIds?.imdb_id}
-                  title={showTitle}
-                  label="Watch"
-                  className="btn-watch--subtle"
-                  showButton={isLoggedIn && !shouldShowMovieWatchPanel && showWatchButton && !shouldOpenPlayerByTitle}
-                  isOpen={shouldShowMovieWatchPanel || shouldOpenPlayerByTitle ? isPlayerOpen : undefined}
-                  onOpenChange={shouldShowMovieWatchPanel || shouldOpenPlayerByTitle ? setIsPlayerOpen : undefined}
-                  runtimeMinutes={show?.runtime}
-                  onComplete={handleMovieComplete}
-                  progressMetadata={{
-                    type: "movie",
-                    title: showTitle,
-                    detailPath: detailPath ? `${detailPath}?autoplay=1` : null,
-                  }}
-                />
-              )}
-            </>
+          {show && showType === "movie" && isLoggedIn && !shouldShowMovieWatchPanel && showWatchButton && !shouldOpenPlayerByTitle && (
+            <button type="button" className="btn btn-watch btn-watch--subtle" onClick={playMovie}>
+              Watch
+            </button>
           )}
 
           <ul>

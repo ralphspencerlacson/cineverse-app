@@ -4,7 +4,6 @@ import "./BackToTop.css";
 
 const BackToTop = () => {
   const [visible, isVisible] = useState(false);
-  const [isPlayerOpen, setIsPlayerOpen] = useState(false);
   const [isTrailerOpen, setIsTrailerOpen] = useState(false);
   const [animationState, setAnimationState] = useState("hidden");
   const animationStateRef = useRef("hidden");
@@ -27,13 +26,10 @@ const BackToTop = () => {
   }, []);
 
   useEffect(() => {
-    const handlePlayerState = (event) => setIsPlayerOpen(Boolean(event.detail?.isOpen));
     const handleTrailerState = (event) => setIsTrailerOpen(Boolean(event.detail?.isOpen));
 
-    window.addEventListener("cineverse-player-state", handlePlayerState);
     window.addEventListener("cineverse-trailer-state", handleTrailerState);
     return () => {
-      window.removeEventListener("cineverse-player-state", handlePlayerState);
       window.removeEventListener("cineverse-trailer-state", handleTrailerState);
     };
   }, []);
@@ -45,7 +41,7 @@ const BackToTop = () => {
     });
   };
 
-  const shouldShow = visible && !isPlayerOpen && !isTrailerOpen;
+  const shouldShow = visible && !isTrailerOpen;
 
   useEffect(() => {
     window.clearTimeout(exitTimeoutRef.current);

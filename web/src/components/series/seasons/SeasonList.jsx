@@ -11,10 +11,8 @@ const SeasonList = ({
   tmdbID,
   seasons,
   showTitle,
-  imdbID,
   initialSeason,
   initialEpisode,
-  autoPlayEpisode,
 }) => {
   const [curSeason, setCurSeason] = useState(1);
   const sectionRef = useRef(null);
@@ -126,7 +124,7 @@ const SeasonList = ({
 
     const centerTargetEpisode = () => {
       const stream = streamRef.current;
-      const targetEpisode = Number(initialEpisode || autoPlayEpisode);
+      const targetEpisode = Number(initialEpisode);
       const target = targetEpisode
         ? document.getElementById(`season-${Number(initialSeason)}-episode-${targetEpisode}`)
         : stream?.querySelector(`[data-season="${Number(initialSeason)}"]`);
@@ -160,7 +158,7 @@ const SeasonList = ({
     }, 450);
 
     return () => window.clearTimeout(timeoutID);
-  }, [autoPlayEpisode, initialEpisode, initialSeason, validSeasons.length]);
+  }, [initialEpisode, initialSeason, validSeasons.length]);
 
   const scrollToSeason = (seasonNumber) => {
     setCurSeason(seasonNumber);
@@ -281,9 +279,6 @@ const SeasonList = ({
             tmdbID={tmdbID}
             season={season?.season_number}
             showTitle={showTitle}
-            imdbID={imdbID}
-            autoPlayEpisode={Number(initialSeason) === Number(season?.season_number) ? autoPlayEpisode : null}
-            totalSeasons={validSeasons.length}
             embedded
           />
         ))}

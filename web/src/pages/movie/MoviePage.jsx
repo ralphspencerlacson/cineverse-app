@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { Navigate, useParams, useSearchParams } from "react-router-dom";
 import Banner from "../../components/banner/Banner";
 import ShowDetails from "../../components/showDetails/ShowDetails";
 import Credits from "../../components/credits/Credits";
@@ -37,6 +37,10 @@ const MoviePage = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [id]);
 
+  if (shouldAutoplay) {
+    return <Navigate replace to={"/movie/" + slug + "/watch"} />;
+  }
+
   return (
     <div className="movie-page">
       {hasError ? (
@@ -57,7 +61,6 @@ const MoviePage = () => {
             tmdbID={id}
             showData={movie}
             showPlot={true}
-            autoPlay={shouldAutoplay}
             variant="detail"
           />
 

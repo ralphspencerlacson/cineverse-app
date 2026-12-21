@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { Navigate, useParams, useSearchParams } from "react-router-dom";
 import Banner from "../../components/banner/Banner";
 import ShowDetails from "../../components/showDetails/ShowDetails";
 import SeasonList from "../../components/series/seasons/SeasonList";
@@ -11,7 +11,7 @@ import RequestError from "../../components/loading/RequestError";
 import { useFetchApi } from "../../hooks/useFetchApi";
 import useDetailReveal from "../../hooks/useDetailReveal";
 // Service
-import { getShowDetails, getExternalIds } from "../../service/tmdb/requests";
+import { getShowDetails } from "../../service/tmdb/requests";
 // Utils
 import { splitSlug } from "../../utils/StringUtils";
 // CSS
@@ -33,17 +33,16 @@ const SeriesPage = () => {
     apiData: show,
   } = useFetchApi(getShowDetails("tv", id), "tmdb");
 
-  const { apiData: showIds } = useFetchApi(
-    getExternalIds("tv", show?.id),
-    "tmdb"
-  );
-
   const [recommended, hasRecommended] = useState(true);
   const detailRef = useDetailReveal(show?.id);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [id]);
+
+  if (shouldAutoplay && selectedSeason > 0 && continueEpisode > 0) {
+    return <Navigate replace to={"/series/" + slug + "/watch?season=" + selectedSeason + "&episode=" + continueEpisode} />;
+  }
 
   return (
     <div className="series-page">
@@ -78,10 +77,8 @@ const SeriesPage = () => {
             tmdbID={id}
             seasons={show?.seasons}
             showTitle={show?.name || show?.original_name}
-            imdbID={showIds?.imdb_id}
             initialSeason={selectedSeason}
             initialEpisode={continueEpisode}
-            autoPlayEpisode={shouldAutoplay ? continueEpisode : null}
           />
 
           <div style={{ backgroundColor: "rgba(255,255,255,3%)" }}>

@@ -13,9 +13,6 @@ const EpisodeList = ({
   tmdbID,
   season,
   showTitle,
-  imdbID,
-  autoPlayEpisode,
-  totalSeasons,
   embedded = false,
 }) => {
   const {
@@ -54,10 +51,6 @@ const EpisodeList = ({
                 tmdbID={tmdbID}
                 season={season}
                 showTitle={showTitle}
-                imdbID={imdbID}
-                autoPlay={Number(autoPlayEpisode) === Number(episode?.episode_number)}
-                seasonEpisodeCount={seasonDetails?.episodes?.length}
-                totalSeasons={totalSeasons}
               />
             </div>
           ))}

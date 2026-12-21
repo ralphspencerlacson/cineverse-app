@@ -49,7 +49,6 @@ const Navbar = ({ isRouteLoading = false }) => {
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [isNavHovered, setIsNavHovered] = useState(false);
   const [isNavPinned, setIsNavPinned] = useState(false);
-  const [isPlayerOpen, setIsPlayerOpen] = useState(false);
   const [isTrailerProjectionOpen, setIsTrailerProjectionOpen] = useState(false);
   const [chargedNav, setChargedNav] = useState("");
   const [isLogoArriving, setIsLogoArriving] = useState(false);
@@ -63,9 +62,7 @@ const Navbar = ({ isRouteLoading = false }) => {
   const accountRef = useRef(null);
   const navRef = useRef(null);
   const searchDrawerRef = useRef(null);
-  const searchCloseTimeoutRef = useRef(null);
   const searchExitTimeoutRef = useRef(null);
-  const searchPointerTargetsRef = useRef(new Set());
   const chargeTimeoutRef = useRef(null);
   const loginExitTimeoutRef = useRef(null);
   const loginSuccessTimeoutRef = useRef(null);
@@ -88,11 +85,6 @@ const Navbar = ({ isRouteLoading = false }) => {
   }, [isRouteLoading]);
 
   const closeSearch = useCallback(() => {
-    if (searchCloseTimeoutRef.current) {
-      window.clearTimeout(searchCloseTimeoutRef.current);
-      searchCloseTimeoutRef.current = null;
-    }
-
     if (searchExitTimeoutRef.current) {
       window.clearTimeout(searchExitTimeoutRef.current);
     }
@@ -128,25 +120,6 @@ const Navbar = ({ isRouteLoading = false }) => {
     );
   }, []);
 
-  const cancelDelayedSearchClose = () => {
-    if (searchCloseTimeoutRef.current) {
-      window.clearTimeout(searchCloseTimeoutRef.current);
-      searchCloseTimeoutRef.current = null;
-    }
-  };
-
-  const scheduleSearchClose = () => {
-    cancelDelayedSearchClose();
-    searchCloseTimeoutRef.current = window.setTimeout(() => {
-      const hasFocus = isInSearchSurface(document.activeElement);
-      const hasPointer = searchPointerTargetsRef.current.size > 0;
-
-      if (!hasFocus && !hasPointer) {
-        closeSearch();
-      }
-    }, 180);
-  };
-
   const cancelNavCollapse = () => {
     if (navCollapseTimeoutRef.current) {
       window.clearTimeout(navCollapseTimeoutRef.current);
@@ -160,16 +133,6 @@ const Navbar = ({ isRouteLoading = false }) => {
       setIsNavHovered(false);
       navCollapseTimeoutRef.current = null;
     }, 1800);
-  };
-
-  const handleSearchPointerEnter = (event) => {
-    searchPointerTargetsRef.current.add(event.currentTarget);
-    cancelDelayedSearchClose();
-  };
-
-  const handleSearchPointerLeave = (event) => {
-    searchPointerTargetsRef.current.delete(event.currentTarget);
-    scheduleSearchClose();
   };
 
   useEffect(() => {
@@ -323,12 +286,10 @@ const Navbar = ({ isRouteLoading = false }) => {
     };
 
     document.addEventListener("pointerdown", handleOutsideInteraction);
-    document.addEventListener("click", handleOutsideInteraction);
     document.addEventListener("keydown", handleKeyDown);
 
     return () => {
       document.removeEventListener("pointerdown", handleOutsideInteraction);
-      document.removeEventListener("click", handleOutsideInteraction);
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [closeSearch, isInSearchSurface, isSearchOpen]);
@@ -337,9 +298,6 @@ const Navbar = ({ isRouteLoading = false }) => {
     return () => {
       if (chargeTimeoutRef.current) {
         window.clearTimeout(chargeTimeoutRef.current);
-      }
-      if (searchCloseTimeoutRef.current) {
-        window.clearTimeout(searchCloseTimeoutRef.current);
       }
       if (searchExitTimeoutRef.current) {
         window.clearTimeout(searchExitTimeoutRef.current);
@@ -382,25 +340,6 @@ const Navbar = ({ isRouteLoading = false }) => {
 
     return () => {
       window.removeEventListener("cineverse-login-request", handleLoginRequest);
-    };
-  }, [closeSearch]);
-
-  useEffect(() => {
-    const handlePlayerState = (event) => {
-      const nextIsPlayerOpen = Boolean(event.detail?.isOpen);
-      setIsPlayerOpen(nextIsPlayerOpen);
-
-      if (nextIsPlayerOpen) {
-        closeSearch();
-        closeLogin();
-        setIsMobileMenuOpen(false);
-      }
-    };
-
-    window.addEventListener("cineverse-player-state", handlePlayerState);
-
-    return () => {
-      window.removeEventListener("cineverse-player-state", handlePlayerState);
     };
   }, [closeSearch]);
 
@@ -641,10 +580,6 @@ const Navbar = ({ isRouteLoading = false }) => {
     }, 760);
   };
 
-  if (isPlayerOpen) {
-    return null;
-  }
-
   const isProjectionActive = isLoginOpen || isTrailerProjectionOpen;
   const isNavExpanded = !isRouteLoading && !isLogoArriving && !isProjectionActive && Boolean(
     navbarClass ||
@@ -761,10 +696,6 @@ const Navbar = ({ isRouteLoading = false }) => {
                   openSearch();
                 }
               }}
-              onPointerEnter={handleSearchPointerEnter}
-              onPointerLeave={handleSearchPointerLeave}
-              onFocus={cancelDelayedSearchClose}
-              onBlur={scheduleSearchClose}
             >
               {isSearchOpen ? <FaXmark aria-hidden="true" /> : <FaMagnifyingGlass aria-hidden="true" />}
             </button>
@@ -978,10 +909,6 @@ const Navbar = ({ isRouteLoading = false }) => {
           id="site-search"
           ref={searchDrawerRef}
           className={`search-drawer ${isSearchClosing ? "closing" : "open"}`}
-          onPointerEnter={handleSearchPointerEnter}
-          onPointerLeave={handleSearchPointerLeave}
-          onFocusCapture={cancelDelayedSearchClose}
-          onBlurCapture={scheduleSearchClose}
         >
           <div className="search-drawer__inner">
             <label className="search-drawer__input-wrap">

@@ -169,9 +169,7 @@ test("player waiting and stale telemetry do not advance progress or complete a t
   const mocks = {
     react: { useState: (value) => [value === null ? [{ slug: "test", name: "Test", supported_types: ["movie"], movie_url_template: "https://player.test/{id}" }] : value, () => {}], useRef: (current) => ({ current }), useMemo: (fn) => fn(), useCallback: (fn) => fn, useEffect: (fn) => effects.push(fn) },
     "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "fragment" },
-    "react-dom": { createPortal: (element) => element },
     [path.join(root, "context/AuthContext.js")]: { useAuth: () => ({ isLoggedIn: true }) },
-    [path.join(root, "hooks/useDialogFocus.js")]: { default: () => {} },
     [path.join(root, "service/videoProgress/videoProgressStorage.js")]: {
       getVideoProgressSession: () => session,
       getStoredVideoProgressEntry: () => null,
@@ -186,7 +184,7 @@ test("player waiting and stale telemetry do not advance progress or complete a t
   for (const provider of ["videasy", "vidapi", "zxcstream"]) mocks[path.join(root, `service/${provider}/requests.js`)] = { getEmbedUrl: () => "https://player.test/watch" };
   const h = await harness(mocks);
   const { default: Player } = await h.import("components/vidPlayer/VidPlayer.jsx");
-  Player({ type: "movie", tmdbID: 1, isOpen: true, runtimeMinutes: 1, onComplete: () => { completions++; } });
+  Player({ type: "movie", tmdbID: 1, runtimeMinutes: 1, onComplete: () => { completions++; } });
   effects.forEach((effect) => effect());
   for (let i = 0; i < 20; i++) { h.advanceTime(10000); h.intervals.forEach((fn) => fn()); }
   assert.equal(saves.length, 0);
@@ -232,9 +230,7 @@ test("series player waits for Supabase sources and updates episode links", async
       useEffect: (fn) => effects.push(fn),
     },
     "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "fragment" },
-    "react-dom": { createPortal: (element) => element },
     [path.join(root, "context/AuthContext.js")]: { useAuth: () => ({ isLoggedIn: true }) },
-    [path.join(root, "hooks/useDialogFocus.js")]: { default: () => {} },
     [path.join(root, "service/videoProgress/videoProgressStorage.js")]: {
       getVideoProgressSession: () => "A:1", getStoredVideoProgressEntry: () => null,
       setStoredVideoProgress: () => {}, flushStoredVideoProgress: () => {},
@@ -247,14 +243,16 @@ test("series player waits for Supabase sources and updates episode links", async
   const { default: Player } = await h.import("components/vidPlayer/VidPlayer.jsx");
   const render = (episode) => {
     stateIndex = 0; memoIndex = 0; effects = [];
-    return Player({ type: "tv", tmdbID: 123, season: 2, episode, isOpen: true });
+    return Player({ type: "tv", tmdbID: 123, season: 2, episode });
   };
   const findFrame = (node) => {
     if (!node || typeof node !== "object") return null;
     if (node.type === "iframe") return node;
     return [node.props?.children].flat().map(findFrame).find(Boolean);
   };
-  assert.equal(findFrame(render(3)), undefined);
+  const page = render(3);
+  assert.equal(page.type, "main");
+  assert.equal(findFrame(page), undefined);
   effects[0]();
   pending.resolve([
     { slug: "movies-only", name: "Movies", supported_types: ["movie"], tv_url_template: "https://wrong.test/{id}/{season}/{episode}" },
