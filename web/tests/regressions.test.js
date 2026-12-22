@@ -245,8 +245,13 @@ test("series player waits for Supabase sources and updates episode links", async
   const { default: Player } = await h.import("components/vidPlayer/VidPlayer.jsx");
   const render = (episode) => {
     stateIndex = 0; memoIndex = 0; effects = [];
-    return Player({ type: "tv", tmdbID: 123, season: 2, episode });
+    return Player({
+      type: "tv", tmdbID: 123, season: 2, episode,
+      initialProviderKey: "custom",
+      onNextEpisode: (key) => { nextSource = key; },
+    });
   };
+  let nextSource;
   const findFrame = (node) => {
     if (!node || typeof node !== "object") return null;
     if (node.type === "iframe") return node;
@@ -258,12 +263,19 @@ test("series player waits for Supabase sources and updates episode links", async
   effects[0]();
   pending.resolve([
     { slug: "movies-only", name: "Movies", supported_types: ["movie"], tv_url_template: "https://wrong.test/{id}/{season}/{episode}" },
+    { slug: "default", name: "Default", supported_types: ["tv"], tv_url_template: "https://default.test/{id}/{season}/{episode}" },
     { slug: "custom", name: "Custom", supported_types: ["tv"], id_type: "tmdb", tv_url_template: "https://custom.test/{id}/{season}/{episode}" },
   ]);
   await pending.promise;
   await Promise.resolve();
-  assert.equal(findFrame(render(3)).props.src, "https://custom.test/123/2/3");
+  const loaded = render(3);
+  assert.equal(findFrame(loaded).props.src, "https://custom.test/123/2/3");
+  loaded.props.children[0].props.onNextEpisode();
+  assert.equal(nextSource, "custom");
   assert.equal(findFrame(render(4)).props.src, "https://custom.test/123/2/4");
+  loaded.props.children[0].props.onProviderChange({ target: { value: "0" } });
+  render(4).props.children[0].props.onNextEpisode();
+  assert.equal(nextSource, "default");
 });
 
 test("remote writes serialize bulk sync before a newer edit", async () => {

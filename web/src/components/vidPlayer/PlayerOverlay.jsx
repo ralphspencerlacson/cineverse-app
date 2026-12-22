@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { FiArrowLeft, FiChevronDown, FiChevronUp, FiServer, FiSliders } from "react-icons/fi";
+import { FiArrowLeft, FiChevronDown, FiChevronUp, FiServer, FiSkipForward, FiSliders } from "react-icons/fi";
 
-const PlayerOverlay = ({ title, onBack, providers, providerIndex, onProviderChange, loading, paused }) => {
+const PlayerOverlay = ({ title, onBack, onNextEpisode, providers, providerIndex, onProviderChange, loading, paused }) => {
   const [expanded, setExpanded] = useState(true);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -43,8 +43,20 @@ const PlayerOverlay = ({ title, onBack, providers, providerIndex, onProviderChan
           <span>{loading ? "Connecting" : !available ? "Unavailable" : paused ? "Paused" : "Now playing"}</span>
           <strong title={title}>{title || "Video player"}</strong>
         </div>
+        {onNextEpisode && (
+          <button
+            type="button"
+            className="vid-player__next"
+            onClick={onNextEpisode}
+            aria-label="Next episode"
+            title="Next episode"
+          >
+            <FiSkipForward aria-hidden="true" />
+            <span>Next episode</span>
+          </button>
+        )}
         {providers.length > 1 && (
-          <label className="vid-player__provider">
+          <label className="vid-player__provider" title="Playback server">
             <FiServer />
             <select
               aria-label="Playback server"

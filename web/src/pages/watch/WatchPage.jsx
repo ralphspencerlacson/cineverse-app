@@ -66,17 +66,34 @@ const WatchPage = ({ type }) => {
       runtime={isSeries ? selected.runtime : show.runtime}
       title={title}
       watchPath={pathname + search}
+      providerKey={state?.providerKey}
       onBack={goBack}
     />
   );
 };
 
-const Playback = ({ type, show, season, episode, episodeCount, runtime, title, watchPath, onBack }) => {
+const Playback = ({ type, show, season, episode, episodeCount, runtime, title, watchPath, providerKey, onBack }) => {
+  const navigate = useNavigate();
+  const { pathname, state } = useLocation();
   const tmdbID = show.id;
   const imdbID = show.external_ids?.imdb_id || show.imdb_id;
   const watchlistID = `${type}:${tmdbID}`;
   const isSeries = type === "tv";
   const hasNext = isSeries && (episode < episodeCount || season < show.number_of_seasons);
+  const nextSeason = hasNext && episode >= episodeCount ? season + 1 : season;
+  const nextEpisode = nextSeason !== season ? 1 : hasNext ? episode + 1 : episode;
+  const nextEntry = nextSeason === season
+    ? show[`season/${season}`]?.episodes?.find((item) => item.episode_number === nextEpisode)
+    : show.seasons?.find((item) => item.season_number === nextSeason);
+  const canAdvance = hasNext && nextEntry && nextEntry.episode_count !== 0 &&
+    (!nextEntry.air_date || nextEntry.air_date <= new Date().toISOString().slice(0, 10));
+
+  const playNext = (activeProviderKey) => {
+    navigate(`${pathname}?season=${nextSeason}&episode=${nextEpisode}`, {
+      replace: true,
+      state: { ...state, providerKey: activeProviderKey },
+    });
+  };
 
   const complete = useCallback(() => {
     const item = getWatchlist().find((entry) => entry.id === watchlistID);
@@ -84,8 +101,6 @@ const Playback = ({ type, show, season, episode, episodeCount, runtime, title, w
 
     const changes = { progressStatus: hasNext ? "Ongoing" : "Completed" };
     if (isSeries) {
-      const nextSeason = hasNext && episode >= episodeCount ? season + 1 : season;
-      const nextEpisode = nextSeason !== season ? 1 : hasNext ? episode + 1 : episode;
       const savedSeason = Number(item.currentSeason || 0);
       if (savedSeason > nextSeason ||
           (savedSeason === nextSeason && Number(item.currentEpisode || 0) > nextEpisode)) return;
@@ -93,7 +108,7 @@ const Playback = ({ type, show, season, episode, episodeCount, runtime, title, w
       changes.currentEpisode = nextEpisode;
     }
     updateWatchlistItem(watchlistID, changes);
-  }, [episode, episodeCount, hasNext, isSeries, season, watchlistID]);
+  }, [hasNext, isSeries, nextEpisode, nextSeason, watchlistID]);
 
   useEffect(() => {
     if (!isSeries) {
@@ -127,6 +142,8 @@ const Playback = ({ type, show, season, episode, episodeCount, runtime, title, w
       title={title}
       runtimeMinutes={runtime}
       onComplete={complete}
+      initialProviderKey={providerKey}
+      onNextEpisode={canAdvance ? playNext : undefined}
       onBack={onBack}
       progressMetadata={{ type, title, detailPath: watchPath, season, episode }}
     />

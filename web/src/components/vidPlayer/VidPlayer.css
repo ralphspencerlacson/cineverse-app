@@ -163,6 +163,28 @@
   background: var(--cv-surface);
 }
 
+.vid-player .is-expanded .vid-player__next {
+  color: var(--cv-blush);
+  background: rgb(255 93 70 / 16%);
+  white-space: nowrap;
+}
+
+.vid-player .is-expanded .vid-player__next:hover {
+  background: rgb(255 93 70 / 30%);
+}
+
+@media (min-width: 660px) {
+  .vid-player .is-expanded .vid-player__next {
+    padding: 0 0.875rem;
+  }
+}
+
+@media (max-width: 659px) {
+  .vid-player__next span {
+    display: none;
+  }
+}
+
 @media (max-width: 540px) {
   .vid-player__overlay.is-expanded,
   .vid-player__controls:not([hidden]) {

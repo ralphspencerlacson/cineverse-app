@@ -48,13 +48,15 @@ const VidPlayer = ({
   episode,
   title,
   onBack,
+  initialProviderKey,
+  onNextEpisode,
   runtimeMinutes,
   completionThreshold = DEFAULT_COMPLETION_THRESHOLD,
   onComplete,
   progressMetadata,
 }) => {
   const { isLoggedIn } = useAuth();
-  const [activeProviderIndex, setActiveProviderIndex] = useState(0);
+  const [providerKey, setProviderKey] = useState(initialProviderKey);
   const [isPlayerLoading, setIsPlayerLoading] = useState(false);
   const [isPlaybackPaused, setIsPlaybackPaused] = useState(false);
   const [playerRevision, setPlayerRevision] = useState(0);
@@ -149,8 +151,8 @@ const VidPlayer = ({
     return [];
   }, [cmsSources, episode, imdbID, season, tmdbID, type]);
 
-  const activeProvider =
-    playerOptions[activeProviderIndex] || playerOptions[0] || null;
+  const activeProviderIndex = Math.max(0, playerOptions.findIndex((provider) => provider.key === providerKey));
+  const activeProvider = playerOptions[activeProviderIndex];
   const activeProviderOrigin = useMemo(() => {
     if (!activeProvider?.embedUrl) {
       return null;
@@ -369,14 +371,12 @@ const VidPlayer = ({
     }
 
     refreshResumeCheckpoint();
-    setActiveProviderIndex((currentIndex) =>
-      (currentIndex + 1) % playerOptions.length
-    );
-  }, [canSwitchPlayer, playerOptions.length, refreshResumeCheckpoint]);
+    setProviderKey(playerOptions[(activeProviderIndex + 1) % playerOptions.length].key);
+  }, [activeProviderIndex, canSwitchPlayer, playerOptions, refreshResumeCheckpoint]);
 
   const handleProviderChange = (event) => {
     refreshResumeCheckpoint();
-    setActiveProviderIndex(Number(event.target.value));
+    setProviderKey(playerOptions[Number(event.target.value)].key);
   };
 
   const parsePlayerMessage = useCallback((eventData) => {
@@ -503,16 +503,6 @@ const VidPlayer = ({
   }, [activeProviderOrigin, getPlayedSeconds, parsePlayerMessage, saveProviderProgress, showPlayer]);
 
   useEffect(() => {
-    setActiveProviderIndex(0);
-  }, [type, tmdbID, imdbID, season, episode]);
-
-  useEffect(() => {
-    if (activeProviderIndex >= playerOptions.length) {
-      setActiveProviderIndex(0);
-    }
-  }, [activeProviderIndex, playerOptions.length]);
-
-  useEffect(() => {
     if (!showPlayer || !activeProvider) {
       setIsPlayerLoading(false);
       return;
@@ -613,6 +603,7 @@ const VidPlayer = ({
       <PlayerOverlay
         title={title}
         onBack={onBack}
+        onNextEpisode={onNextEpisode && (() => onNextEpisode(activeProvider?.key ?? providerKey))}
         providers={playerOptions}
         providerIndex={activeProviderIndex}
         onProviderChange={handleProviderChange}
