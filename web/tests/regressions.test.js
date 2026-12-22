@@ -169,6 +169,7 @@ test("player waiting and stale telemetry do not advance progress or complete a t
   const mocks = {
     react: { useState: (value) => [value === null ? [{ slug: "test", name: "Test", supported_types: ["movie"], movie_url_template: "https://player.test/{id}" }] : value, () => {}], useRef: (current) => ({ current }), useMemo: (fn) => fn(), useCallback: (fn) => fn, useEffect: (fn) => effects.push(fn) },
     "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "fragment" },
+    [path.join(root, "components/vidPlayer/PlayerOverlay.jsx")]: { default: "overlay" },
     [path.join(root, "context/AuthContext.js")]: { useAuth: () => ({ isLoggedIn: true }) },
     [path.join(root, "service/videoProgress/videoProgressStorage.js")]: {
       getVideoProgressSession: () => session,
@@ -230,6 +231,7 @@ test("series player waits for Supabase sources and updates episode links", async
       useEffect: (fn) => effects.push(fn),
     },
     "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "fragment" },
+    [path.join(root, "components/vidPlayer/PlayerOverlay.jsx")]: { default: "overlay" },
     [path.join(root, "context/AuthContext.js")]: { useAuth: () => ({ isLoggedIn: true }) },
     [path.join(root, "service/videoProgress/videoProgressStorage.js")]: {
       getVideoProgressSession: () => "A:1", getStoredVideoProgressEntry: () => null,

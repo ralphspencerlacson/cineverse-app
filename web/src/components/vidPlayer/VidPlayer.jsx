@@ -7,11 +7,11 @@ import {
   setStoredVideoProgress,
 } from "../../service/videoProgress/videoProgressStorage";
 import { useAuth } from "../../context/AuthContext";
+import PlayerOverlay from "./PlayerOverlay.jsx";
 import "./VidPlayer.css";
 
 const DEFAULT_COMPLETION_THRESHOLD = 0.9;
 const PLAYER_LOAD_TIMEOUT_MS = 9000;
-const CONTROLS_IDLE_TIMEOUT_MS = 3000;
 const SEEK_EVENT_GUARD_MS = 5000;
 const MAX_REASONABLE_DURATION_SECONDS = 24 * 60 * 60;
 const buildProgressKeys = ({ type, tmdbID, imdbID, season, episode }) => {
@@ -56,7 +56,6 @@ const VidPlayer = ({
   const { isLoggedIn } = useAuth();
   const [activeProviderIndex, setActiveProviderIndex] = useState(0);
   const [isPlayerLoading, setIsPlayerLoading] = useState(false);
-  const [areControlsVisible, setAreControlsVisible] = useState(true);
   const [isPlaybackPaused, setIsPlaybackPaused] = useState(false);
   const [playerRevision, setPlayerRevision] = useState(0);
   const [cmsSources, setCmsSources] = useState(null);
@@ -83,7 +82,6 @@ const VidPlayer = ({
   const visibilityHandlerRef = useRef(null);
   const completionMarkedRef = useRef(false);
   const playerLoadTimeoutRef = useRef(null);
-  const controlsIdleTimeoutRef = useRef(null);
   const iframeRef = useRef(null);
   const providerProgressRef = useRef({ seconds: null, duration: 0 });
   const isPlaybackPausedRef = useRef(false);
@@ -165,28 +163,6 @@ const VidPlayer = ({
     }
   }, [activeProvider?.embedUrl]);
   const canSwitchPlayer = playerOptions.length > 1;
-  const shouldShowControls = areControlsVisible || isPlaybackPaused || isPlayerLoading;
-
-  const clearControlsIdleTimeout = useCallback(() => {
-    if (controlsIdleTimeoutRef.current) {
-      window.clearTimeout(controlsIdleTimeoutRef.current);
-      controlsIdleTimeoutRef.current = null;
-    }
-  }, []);
-
-  const revealControls = useCallback((keepVisible = false) => {
-    setAreControlsVisible(true);
-    clearControlsIdleTimeout();
-
-    if (keepVisible || isPlaybackPausedRef.current) {
-      return;
-    }
-
-    controlsIdleTimeoutRef.current = window.setTimeout(() => {
-      setAreControlsVisible(false);
-      controlsIdleTimeoutRef.current = null;
-    }, CONTROLS_IDLE_TIMEOUT_MS);
-  }, [clearControlsIdleTimeout]);
 
   const postPlaybackCommand = useCallback((command) => {
     const iframeWindow = iframeRef.current?.contentWindow;
@@ -212,9 +188,8 @@ const VidPlayer = ({
     const willPause = !isPlaybackPausedRef.current;
     isPlaybackPausedRef.current = willPause;
     setIsPlaybackPaused(isPlaybackPausedRef.current);
-    revealControls(isPlaybackPausedRef.current);
     postPlaybackCommand(isPlaybackPausedRef.current ? "pause" : "play");
-  }, [postPlaybackCommand, revealControls]);
+  }, [postPlaybackCommand]);
 
   useEffect(() => {
     if (!showPlayer) {
@@ -223,9 +198,6 @@ const VidPlayer = ({
 
     isPlaybackPausedRef.current = false;
     setIsPlaybackPaused(false);
-    revealControls();
-
-    const handleWindowBlur = () => revealControls();
 
     const handleKeyDown = (event) => {
       if (event.code !== "Space" || event.repeat || event.target.closest?.("button, input, select, textarea, a, [contenteditable]")) {
@@ -237,13 +209,11 @@ const VidPlayer = ({
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("blur", handleWindowBlur);
 
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("blur", handleWindowBlur);
     };
-  }, [revealControls, showPlayer, togglePlayback]);
+  }, [showPlayer, togglePlayback]);
 
   const clearPlayerLoadTimeout = useCallback(() => {
     if (playerLoadTimeoutRef.current) {
@@ -407,7 +377,6 @@ const VidPlayer = ({
   const handleProviderChange = (event) => {
     refreshResumeCheckpoint();
     setActiveProviderIndex(Number(event.target.value));
-    revealControls();
   };
 
   const parsePlayerMessage = useCallback((eventData) => {
@@ -490,11 +459,9 @@ const VidPlayer = ({
     lastProviderProgressRef.current = null;
     recentSeekRef.current = null;
     backwardCandidateRef.current = null;
-    clearControlsIdleTimeout();
-    setAreControlsVisible(true);
     setIsPlaybackPaused(false);
     isPlaybackPausedRef.current = false;
-  }, [clearControlsIdleTimeout, type, tmdbID, imdbID, season, episode, runtimeSeconds, showPlayer]);
+  }, [type, tmdbID, imdbID, season, episode, runtimeSeconds, showPlayer]);
 
   useEffect(() => {
     if (!showPlayer) {
@@ -519,14 +486,8 @@ const VidPlayer = ({
       }
 
       if (typeof progress.isPaused === "boolean") {
-        const wasPlaybackPaused = isPlaybackPausedRef.current;
-
         isPlaybackPausedRef.current = progress.isPaused;
         setIsPlaybackPaused(progress.isPaused);
-
-        if (progress.isPaused || wasPlaybackPaused) {
-          revealControls(progress.isPaused);
-        }
       }
 
       if (progress.seconds !== null) {
@@ -539,20 +500,7 @@ const VidPlayer = ({
     return () => {
       window.removeEventListener("message", handleProviderMessage);
     };
-  }, [activeProviderOrigin, getPlayedSeconds, parsePlayerMessage, revealControls, saveProviderProgress, showPlayer]);
-
-  useEffect(() => {
-    if (!showPlayer) {
-      clearControlsIdleTimeout();
-      setAreControlsVisible(true);
-      setIsPlaybackPaused(false);
-      return undefined;
-    }
-
-    revealControls();
-
-    return clearControlsIdleTimeout;
-  }, [clearControlsIdleTimeout, revealControls, showPlayer]);
+  }, [activeProviderOrigin, getPlayedSeconds, parsePlayerMessage, saveProviderProgress, showPlayer]);
 
   useEffect(() => {
     setActiveProviderIndex(0);
@@ -662,53 +610,32 @@ const VidPlayer = ({
 
   return (
     <main className="vid-player" aria-label={title ? "Watch " + title : "Video player"}>
-      <div
-        className="vid-player__shell"
-        onFocusCapture={() => revealControls(true)}
-        onPointerMove={() => revealControls()}
-      >
-        <div className={`container ${shouldShowControls ? "show-controls" : "hide-controls"}`}>
-          <div className="vid-player__controls">
-            <button
-              type="button"
-              className="vid-player__close"
-              onClick={onBack}
-              aria-label="Back from video player"
-            >
-              Back
-            </button>
-            {canSwitchPlayer && (
-              <label className="vid-player__provider">
-                <span>{isPlayerLoading ? "Trying" : "Server"}</span>
-                <select
-                  className="vid-player__select"
-                  value={activeProviderIndex}
-                  onChange={handleProviderChange}
-                  onFocus={() => revealControls(true)}
-                  onBlur={() => revealControls()}
-                >
-                  {playerOptions.map((provider, index) => (
-                    <option value={index} key={provider.key}>
-                      {provider.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-          </div>
-          {activeProvider ? <iframe
-            key={`${activeProvider.key}:${playerRevision}`}
-            src={activeProvider.embedUrl}
-            loading="lazy"
-            title={title}
-            onLoad={handlePlayerLoad}
-            ref={iframeRef}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            referrerPolicy="strict-origin"
-            allowFullScreen
-          ></iframe> : <div className="vid-player__unavailable">{cmsSources === null ? "Loading player…" : "No player source is available for this title."}</div>}
+      <PlayerOverlay
+        title={title}
+        onBack={onBack}
+        providers={playerOptions}
+        providerIndex={activeProviderIndex}
+        onProviderChange={handleProviderChange}
+        loading={cmsSources === null || isPlayerLoading}
+        paused={isPlaybackPaused}
+      />
+      {activeProvider ? (
+        <iframe
+          key={`${activeProvider.key}:${playerRevision}`}
+          src={activeProvider.embedUrl}
+          loading="lazy"
+          title={title || "Video player"}
+          onLoad={handlePlayerLoad}
+          ref={iframeRef}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerPolicy="strict-origin"
+          allowFullScreen
+        />
+      ) : (
+        <div className="vid-player__unavailable" role="status">
+          {cmsSources === null ? "Loading player…" : "No player source is available for this title."}
         </div>
-      </div>
+      )}
     </main>
   );
 };
