@@ -24,18 +24,21 @@
 }
 
 .vid-player__overlay {
+  /* Reserve the embedded player's seek bar and transport controls. */
+  --player-clearance: calc(6rem + env(safe-area-inset-bottom));
   position: absolute;
   z-index: 2;
   inset: 0;
   pointer-events: none;
 }
 
-/* Only the top edge receives events while the embedded player is in use. */
 .vid-player__reveal {
   position: absolute;
-  inset: 0 15% auto;
-  width: 70%;
-  height: max(16px, env(safe-area-inset-top));
+  bottom: var(--player-clearance);
+  left: 50%;
+  translate: -50% 0;
+  width: min(48rem, 85%);
+  height: 2rem;
   padding: 0;
   border: none;
   background: transparent;
@@ -44,13 +47,13 @@
 
 @media (pointer: coarse) {
   .vid-player__reveal {
-    height: max(28px, env(safe-area-inset-top));
+    height: 44px;
   }
 }
 
 .vid-player__controls:not([hidden]) {
   position: absolute;
-  top: max(4.5rem, env(safe-area-inset-top));
+  bottom: var(--player-clearance);
   left: 50%;
   translate: -50% 0;
   width: min(48rem, 100% - 1rem);
@@ -231,6 +234,6 @@
   }
 
   @keyframes reveal-player-controls {
-    from { opacity: 0; transform: translateY(-6px); }
+    from { opacity: 0; transform: translateY(6px); }
   }
 }

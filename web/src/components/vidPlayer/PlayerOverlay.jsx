@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FiArrowLeft, FiChevronDown, FiChevronUp, FiServer, FiSkipBack, FiSkipForward } from "react-icons/fi";
+import { FiArrowLeft, FiChevronDown, FiServer, FiSkipBack, FiSkipForward } from "react-icons/fi";
 
 const PlayerOverlay = ({ title, onBack, onPreviousEpisode, onNextEpisode, providers, providerIndex, onProviderChange, loading, paused }) => {
   const [expanded, setExpanded] = useState(true);
@@ -98,7 +98,7 @@ const PlayerOverlay = ({ title, onBack, onPreviousEpisode, onNextEpisode, provid
             setExpanded(false);
           }}
         >
-          <FiChevronUp />
+          <FiChevronDown />
         </button>
       </div>
     </div>
