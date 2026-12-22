@@ -88,8 +88,13 @@ const Playback = ({ type, show, season, episode, episodeCount, runtime, title, w
   const canAdvance = hasNext && nextEntry && nextEntry.episode_count !== 0 &&
     (!nextEntry.air_date || nextEntry.air_date <= new Date().toISOString().slice(0, 10));
 
-  const playNext = (activeProviderKey) => {
-    navigate(`${pathname}?season=${nextSeason}&episode=${nextEpisode}`, {
+  const previousSeason = episode === 1 && season > 1 ? season - 1 : season;
+  const previousEpisode = previousSeason !== season
+    ? show.seasons?.find((item) => item.season_number === previousSeason)?.episode_count
+    : show[`season/${season}`]?.episodes?.find((item) => item.episode_number === episode - 1)?.episode_number;
+
+  const playEpisode = (targetSeason, targetEpisode) => (activeProviderKey) => {
+    navigate(`${pathname}?season=${targetSeason}&episode=${targetEpisode}`, {
       replace: true,
       state: { ...state, providerKey: activeProviderKey },
     });
@@ -143,7 +148,8 @@ const Playback = ({ type, show, season, episode, episodeCount, runtime, title, w
       runtimeMinutes={runtime}
       onComplete={complete}
       initialProviderKey={providerKey}
-      onNextEpisode={canAdvance ? playNext : undefined}
+      onPreviousEpisode={isSeries && previousEpisode > 0 ? playEpisode(previousSeason, previousEpisode) : undefined}
+      onNextEpisode={canAdvance ? playEpisode(nextSeason, nextEpisode) : undefined}
       onBack={onBack}
       progressMetadata={{ type, title, detailPath: watchPath, season, episode }}
     />

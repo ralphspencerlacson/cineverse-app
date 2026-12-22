@@ -1,41 +1,45 @@
 import { useEffect, useState } from "react";
-import { FiArrowLeft, FiChevronDown, FiChevronUp, FiServer, FiSkipForward, FiSliders } from "react-icons/fi";
+import { FiArrowLeft, FiChevronDown, FiChevronUp, FiServer, FiSkipBack, FiSkipForward } from "react-icons/fi";
 
-const PlayerOverlay = ({ title, onBack, onNextEpisode, providers, providerIndex, onProviderChange, loading, paused }) => {
+const PlayerOverlay = ({ title, onBack, onPreviousEpisode, onNextEpisode, providers, providerIndex, onProviderChange, loading, paused }) => {
   const [expanded, setExpanded] = useState(true);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const available = providers.length > 0;
 
   useEffect(() => {
-    setExpanded(true);
-  }, [paused, loading, available]);
-
-  useEffect(() => {
-    if (!expanded || hovered || focused || paused || loading || !available) return;
-    const timeout = window.setTimeout(() => setExpanded(false), 3500);
+    if (!expanded || hovered || focused || !available) return;
+    const timeout = window.setTimeout(() => setExpanded(false), 2500);
     return () => window.clearTimeout(timeout);
-  }, [expanded, hovered, focused, paused, loading, available]);
+  }, [expanded, hovered, focused, available]);
 
   return (
     <div
-      className={`vid-player__overlay ${expanded ? "is-expanded" : ""}`}
-      onPointerEnter={(event) => setHovered(event.pointerType === "mouse")}
+      className="vid-player__overlay"
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse") {
+          setExpanded(true);
+          setHovered(true);
+        }
+      }}
       onPointerLeave={() => setHovered(false)}
       onFocus={(event) => setFocused(event.target.matches(":focus-visible, select"))}
       onBlur={() => setFocused(false)}
     >
       <button
         type="button"
-        className="vid-player__toggle"
-        aria-label={expanded ? "Hide player controls" : "Show player controls"}
+        className="vid-player__reveal"
+        aria-label="Show player controls"
         aria-controls="player-controls"
         aria-expanded={expanded}
-        onClick={() => setExpanded(!expanded)}
+        onFocus={() => setExpanded(true)}
+        onClick={() => setExpanded(true)}
+      />
+      <div
+        id="player-controls"
+        className="vid-player__controls"
+        hidden={!expanded}
       >
-        {expanded ? <FiChevronUp /> : <><FiSliders /> Controls <FiChevronDown /></>}
-      </button>
-      <div id="player-controls" className="vid-player__controls" hidden={!expanded}>
         <button type="button" onClick={onBack} aria-label="Back from video player" title="Back">
           <FiArrowLeft />
         </button>
@@ -43,6 +47,18 @@ const PlayerOverlay = ({ title, onBack, onNextEpisode, providers, providerIndex,
           <span>{loading ? "Connecting" : !available ? "Unavailable" : paused ? "Paused" : "Now playing"}</span>
           <strong title={title}>{title || "Video player"}</strong>
         </div>
+        {onPreviousEpisode && (
+          <button
+            type="button"
+            className="vid-player__previous"
+            onClick={onPreviousEpisode}
+            aria-label="Previous episode"
+            title="Previous episode"
+          >
+            <FiSkipBack aria-hidden="true" />
+            <span>Previous</span>
+          </button>
+        )}
         {onNextEpisode && (
           <button
             type="button"
@@ -52,7 +68,7 @@ const PlayerOverlay = ({ title, onBack, onNextEpisode, providers, providerIndex,
             title="Next episode"
           >
             <FiSkipForward aria-hidden="true" />
-            <span>Next episode</span>
+            <span>Next</span>
           </button>
         )}
         {providers.length > 1 && (
@@ -61,7 +77,10 @@ const PlayerOverlay = ({ title, onBack, onNextEpisode, providers, providerIndex,
             <select
               aria-label="Playback server"
               value={providerIndex}
-              onChange={onProviderChange}
+              onChange={(event) => {
+                onProviderChange(event);
+                setFocused(event.target.matches(":focus-visible"));
+              }}
             >
               {providers.map((provider, index) => (
                 <option value={index} key={provider.key}>{provider.label}</option>
@@ -70,6 +89,17 @@ const PlayerOverlay = ({ title, onBack, onNextEpisode, providers, providerIndex,
             <FiChevronDown />
           </label>
         )}
+        <button
+          type="button"
+          aria-label="Hide player controls"
+          onClick={() => {
+            setHovered(false);
+            setFocused(false);
+            setExpanded(false);
+          }}
+        >
+          <FiChevronUp />
+        </button>
       </div>
     </div>
   );

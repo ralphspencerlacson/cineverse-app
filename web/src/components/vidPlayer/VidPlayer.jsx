@@ -49,6 +49,7 @@ const VidPlayer = ({
   title,
   onBack,
   initialProviderKey,
+  onPreviousEpisode,
   onNextEpisode,
   runtimeMinutes,
   completionThreshold = DEFAULT_COMPLETION_THRESHOLD,
@@ -603,6 +604,7 @@ const VidPlayer = ({
       <PlayerOverlay
         title={title}
         onBack={onBack}
+        onPreviousEpisode={onPreviousEpisode && (() => onPreviousEpisode(activeProvider?.key ?? providerKey))}
         onNextEpisode={onNextEpisode && (() => onNextEpisode(activeProvider?.key ?? providerKey))}
         providers={playerOptions}
         providerIndex={activeProviderIndex}

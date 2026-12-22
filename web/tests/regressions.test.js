@@ -248,10 +248,11 @@ test("series player waits for Supabase sources and updates episode links", async
     return Player({
       type: "tv", tmdbID: 123, season: 2, episode,
       initialProviderKey: "custom",
+      onPreviousEpisode: (key) => { previousSource = key; },
       onNextEpisode: (key) => { nextSource = key; },
     });
   };
-  let nextSource;
+  let nextSource, previousSource;
   const findFrame = (node) => {
     if (!node || typeof node !== "object") return null;
     if (node.type === "iframe") return node;
@@ -276,6 +277,8 @@ test("series player waits for Supabase sources and updates episode links", async
   loaded.props.children[0].props.onProviderChange({ target: { value: "0" } });
   render(4).props.children[0].props.onNextEpisode();
   assert.equal(nextSource, "default");
+  render(4).props.children[0].props.onPreviousEpisode();
+  assert.equal(previousSource, "default");
 });
 
 test("remote writes serialize bulk sync before a newer edit", async () => {
